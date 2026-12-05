@@ -12,9 +12,6 @@ on:
       - main
 
 jobs:
-  # ==========================================
-  # 1. LINT
-  # ==========================================
   lint:
     name: Lint
     runs-on: ubuntu-latest
@@ -50,9 +47,6 @@ jobs:
         working-directory: backend
         run: ruff check .
 
-  # ==========================================
-  # 2. BUILD
-  # ==========================================
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -136,9 +130,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # ==========================================
-  # 3. TEST
-  # ==========================================
   test:
     name: Test
     runs-on: ubuntu-latest
@@ -199,9 +190,6 @@ jobs:
           path: backend/coverage.xml
           if-no-files-found: error
 
-  # ==========================================
-  # 4. DEPLOY
-  # ==========================================
   deploy:
     name: Deploy to production
     runs-on: ubuntu-latest
