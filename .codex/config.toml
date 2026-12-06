@@ -1,0 +1,22 @@
+default_permissions = "nasblok"
+
+[permissions.nasblok]
+description = "NasBlok workspace with local secret files excluded"
+extends = ":workspace"
+
+[permissions.nasblok.filesystem.":workspace_roots"]
+"**/.env" = "deny"
+"**/.env.local" = "deny"
+"**/.env.*.local" = "deny"
+"**/.env.production" = "deny"
+"**/.env.development" = "deny"
+"**/.env.test" = "deny"
+"**/*.pem" = "deny"
+"**/*.key" = "deny"
+"**/id_rsa" = "deny"
+"**/id_ed25519" = "deny"
+
+[mcp_servers.playwright]
+command = "npx"
+args = ["--yes", "@playwright/mcp@0.0.86", "--headless", "--isolated", "--browser", "chrome"]
+startup_timeout_sec = 60

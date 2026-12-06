@@ -59,6 +59,20 @@ test('POST sends JSON body', async () => {
   await api('/buildings', { method: 'POST', body: { name: 'Blok A' } })
 })
 
+test('POST sends FormData with authentication and lets fetch set the boundary', async () => {
+  const form = new FormData()
+  form.set('title', 'Okvara dvigala')
+  setToken('test-token')
+  globalThis.fetch = async (url, opts) => {
+    assert.equal(url, '/api/buildings/1/issues')
+    assert.equal(opts.headers.Authorization, 'Bearer test-token')
+    assert.equal(opts.headers['Content-Type'], undefined)
+    assert.equal(opts.body, form)
+    return { ok: true, status: 201, json: async () => ({ id: 2 }) }
+  }
+  assert.deepEqual(await api('/buildings/1/issues', { method: 'POST', body: form }), { id: 2 })
+})
+
 test('204 response returns null', async () => {
   globalThis.fetch = async () => ({ ok: true, status: 204 })
   assert.equal(await api('/buildings/1/units/2', { method: 'DELETE' }), null)
