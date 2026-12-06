@@ -1,9 +1,9 @@
 """Pydantic sheme za vhodne in izhodne podatke API-ja."""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 from app.models import IssueCategory, IssueStatus, IssueUrgency, MemberRole
 
@@ -88,3 +88,49 @@ class IssueOut(BaseModel):
     unit_label: str | None
     created_at: datetime
     has_photo: bool
+
+
+IssueAction = Literal["assign", "start", "resolve", "confirm", "return"]
+
+
+class IssueActionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class IssueAssignment(IssueActionInput):
+    action: Literal["assign"]
+    contractor_id: Annotated[int, Field(gt=0, strict=True)]
+
+
+class IssueSimpleAction(IssueActionInput):
+    action: Literal["start", "confirm"]
+
+
+class IssueActionWithNote(IssueActionInput):
+    action: Literal["resolve", "return"]
+    note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
+IssueTransition = Annotated[
+    IssueAssignment | IssueSimpleAction | IssueActionWithNote, Field(discriminator="action")
+]
+
+
+class IssueContractorOut(BaseModel):
+    id: int
+    name: str
+    company_name: str
+
+
+class IssueHistoryOut(BaseModel):
+    from_status: IssueStatus | None
+    to_status: IssueStatus
+    actor_name: str
+    created_at: datetime
+    note: str | None
+
+
+class IssueDetailOut(IssueOut):
+    contractor_name: str | None
+    actions: list[IssueAction]
+    history: list[IssueHistoryOut]
