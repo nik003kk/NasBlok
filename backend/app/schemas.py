@@ -1,10 +1,11 @@
 """Pydantic sheme za vhodne in izhodne podatke API-ja."""
 
+from datetime import datetime
 from typing import Annotated
 
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
-from app.models import MemberRole
+from app.models import IssueCategory, IssueStatus, IssueUrgency, MemberRole
 
 # Besedilo, ki mu odrežem presledke na začetku in koncu in ne sme biti prazno.
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
@@ -75,3 +76,15 @@ class UnitOut(BaseModel):
     id: int
     label: str
     member_count: int
+
+
+class IssueOut(BaseModel):
+    id: int
+    title: str
+    category: IssueCategory
+    urgency: IssueUrgency
+    status: IssueStatus
+    unit_id: int | None
+    unit_label: str | None
+    created_at: datetime
+    has_photo: bool
