@@ -34,6 +34,16 @@ Uporabniške vloge: etažni lastnik, najemnik, predstavnik lastnikov, upravnik i
 
 
 
+## Agentno programiranje
+
+Za razvoj s pomočjo agenta uporabljamo **OpenAI Codex**. V namizni aplikaciji Codex odpri koren repozitorija NašBlok kot projekt in začni nov klepet. Če uporabljaš Codex CLI, v korenu repozitorija zaženi `codex`. V zaupanja vrednem projektu preglej in potrdi projektni hook v `/hooks`.
+
+- [AGENTS.md](AGENTS.md) vsebuje navodila za zagon, lint in teste, konvencije in meje dovoljenih sprememb.
+- [.agents/skills/](.agents/skills/) vsebuje skilla `nasblok-api` za končne točke FastAPI in `nasblok-tests` za teste po konvencijah projekta.
+- [.codex/config.toml](.codex/config.toml) določa profil dovoljenj in Playwright MCP za preverjanje uporabniških tokov v brskalniku. Playwright MCP uporablja Node.js in nameščeni Chrome.
+- [.codex/hooks.json](.codex/hooks.json) po urejanju s `apply_patch` sproži preverjanje spremenjenih izvornih datotek. [.codex/rules/](.codex/rules/) vsebuje omejitve za nevarne ukaze.
+- [Specifikacija US-03](docs/specs/001-prijava-okvare/spec.md), [tehnični načrt](docs/specs/001-prijava-okvare/plan.md) in [izvedbene naloge](docs/specs/001-prijava-okvare/tasks.md) so primer specifikacijskega razvoja z agentom.
+
 ## Produkcijska namestitev
 
 Aplikacija NašBlok je javno dostopna na naslednjih naslovih:

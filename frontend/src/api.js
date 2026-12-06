@@ -11,19 +11,23 @@ export function setToken(token) {
 
 const API_URL = import.meta.env?.VITE_API_URL || ''
 
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(path, { method = 'GET', body, responseType = 'json', signal } = {}) {
   const headers = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const isFormData = body instanceof FormData
+  const requestBody = isFormData ? body : JSON.stringify(body)
+  if (body !== undefined && !isFormData) headers['Content-Type'] = 'application/json'
 
   const token = getToken()
   if (token) headers.Authorization = `Bearer ${token}`
 
-  const res = await fetch(`${API_URL}/api${path}`, {   
+  const res = await fetch(`${API_URL}/api${path}`, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: requestBody,
+    signal,
   })
 
+  if (res.ok && responseType === 'blob') return res.blob()
   const data = res.status === 204 ? null : await res.json().catch(() => null)
 
   if (!res.ok) {

@@ -1,0 +1,4 @@
+prefix_rule(pattern=["rm", ["-rf", "-fr", "--recursive"]], decision="forbidden")
+prefix_rule(pattern=["rm", ["-r", "-R"], ["-f", "--force"]], decision="forbidden")
+prefix_rule(pattern=["rm", ["-f", "--force"], ["-r", "-R", "--recursive"]], decision="forbidden")
+prefix_rule(pattern=["git", "push", ["--force", "-f", "--force-with-lease"]], decision="forbidden")

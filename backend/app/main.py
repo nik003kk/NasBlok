@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import auth, buildings
+from app.routers import auth, buildings, issues
 
 app = FastAPI(title="NašBlok API")
 
@@ -16,6 +16,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(buildings.router)
+app.include_router(issues.router)
 
 
 @app.get("/api/health")
