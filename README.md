@@ -41,6 +41,7 @@ Za razvoj s pomočjo agenta uporabljamo **OpenAI Codex**. V namizni aplikaciji C
 - [AGENTS.md](AGENTS.md) vsebuje navodila za zagon, lint in teste, konvencije in meje dovoljenih sprememb.
 - [.agents/skills/](.agents/skills/) vsebuje skilla `nasblok-api` za končne točke FastAPI in `nasblok-tests` za teste po konvencijah projekta.
 - [.codex/config.toml](.codex/config.toml) določa profil dovoljenj in Playwright MCP za preverjanje uporabniških tokov v brskalniku. Playwright MCP uporablja Node.js in nameščeni Chrome.
+- [NašBlok MCP](mcp-server/README.md) omogoča agentu pregled članstev in okvar ter oddajo prijave prek obstoječega API-ja.
 - [.codex/hooks.json](.codex/hooks.json) po urejanju s `apply_patch` sproži preverjanje spremenjenih izvornih datotek. [.codex/rules/](.codex/rules/) vsebuje omejitve za nevarne ukaze.
 - [Specifikacija US-03](docs/specs/001-prijava-okvare/spec.md), [tehnični načrt](docs/specs/001-prijava-okvare/plan.md) in [izvedbene naloge](docs/specs/001-prijava-okvare/tasks.md) so primer specifikacijskega razvoja z agentom.
 

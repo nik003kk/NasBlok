@@ -20,3 +20,9 @@ extends = ":workspace"
 command = "npx"
 args = ["--yes", "@playwright/mcp@0.0.86", "--headless", "--isolated", "--browser", "chrome"]
 startup_timeout_sec = 60
+
+[mcp_servers.nasblok]
+command = "sh"
+args = ["-c", 'root=$(git rev-parse --show-toplevel) && exec "$root/mcp-server/.venv/bin/python" "$root/mcp-server/server.py"']
+env_vars = ["NASBLOK_API_URL", "NASBLOK_MCP_EMAIL", "NASBLOK_MCP_PASSWORD"]
+default_tools_approval_mode = "writes"
