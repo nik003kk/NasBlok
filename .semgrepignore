@@ -1,0 +1,10 @@
+node_modules/
+venv/
+.venv/
+__pycache__/
+generated/
+dist/
+build/
+test-results/
+mega-linter-report/
+.ci-scan/

@@ -1,0 +1,110 @@
+name: NasBlok PR reports
+
+on:
+  workflow_call:
+  workflow_run:
+    workflows: [NasBlok CI/CD]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  comment:
+    name: Comment on failed checks
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'failure' &&
+       github.event.workflow_run.head_repository.full_name != github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      # Ta job ne prevzame kode iz PR-ja. Iz artefakta bere le besedilo poročila.
+      - name: Find the pull request and failed jobs
+        id: find
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const repo = context.repo;
+            const run = context.payload.workflow_run;
+            const runId = run?.id ?? context.runId;
+            const attempt = run?.run_attempt ?? Number(process.env.GITHUB_RUN_ATTEMPT);
+            let pr = context.payload.pull_request;
+            if (run?.head_repository) {
+              const prs = await github.paginate(github.rest.pulls.list, {
+                ...repo, state: 'open', base: 'main',
+                head: `${run.head_repository.owner.login}:${run.head_branch}`,
+              });
+              pr = prs.find(({ head }) =>
+                head.sha === run.head_sha && head.repo?.id === run.head_repository.id);
+            }
+            if (!pr || pr.base.ref !== 'main') return;
+
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, {
+              ...repo, run_id: runId, attempt_number: attempt,
+            });
+            const e2e = jobs.find(job => job.name === 'E2E' && job.conclusion === 'failure');
+            const analysis = jobs.find(job => job.name === 'MegaLinter' && job.conclusion === 'failure');
+            if (!e2e && !analysis) return;
+
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              ...repo, run_id: runId,
+            });
+            const artifact = name => artifacts.find(item => item.name === `${name}-${attempt}` && !item.expired);
+            const video = e2e && artifact('e2e-failure-videos');
+            const report = analysis && artifact('megalinter-report');
+            const runUrl = `${process.env.GITHUB_SERVER_URL}/${repo.owner}/${repo.repo}/actions/runs/${runId}`;
+            const lines = [`### Neuspešna preverjanja CI · [zagon ${runId}, poskus ${attempt}](${runUrl}/attempts/${attempt})`];
+            if (e2e) {
+              lines.push(video
+                ? `- E2E ni uspel. [Prenesi videoposnetke neuspelih testov](${runUrl}/artifacts/${video.id}).`
+                : `- E2E ni uspel. [Dnevnik izvajanja](${e2e.html_url}) vsebuje podrobnosti.`);
+            }
+            if (analysis) {
+              lines.push(report
+                ? `- MegaLinter ni uspel. [Prenesi celotno poročilo](${runUrl}/artifacts/${report.id}).`
+                : `- MegaLinter ni uspel. [Dnevnik izvajanja](${analysis.html_url}) vsebuje podrobnosti.`);
+            }
+            core.setOutput('pr', pr.number);
+            core.setOutput('run-id', runId);
+            core.setOutput('body', lines.join('\n'));
+            if (report) core.setOutput('report-name', report.name);
+
+      - name: Read MegaLinter report artifact
+        if: steps.find.outputs.report-name != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ steps.find.outputs.report-name }}
+          run-id: ${{ steps.find.outputs.run-id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/nasblok-pr-report
+        continue-on-error: true
+
+      - name: Post the failure report
+        if: steps.find.outputs.pr != ''
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          PR_NUMBER: ${{ steps.find.outputs.pr }}
+          REPORT_BODY: ${{ steps.find.outputs.body }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const file = path.join(process.env.RUNNER_TEMP, 'nasblok-pr-report', 'megalinter-report.md');
+            let body = process.env.REPORT_BODY;
+            const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+            if (stat?.isFile()) {
+              const bytes = Buffer.alloc(Math.min(stat.size, 12000));
+              const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+              try {
+                const length = fs.readSync(fd, bytes);
+                const summary = bytes.subarray(0, length).toString('utf8').replaceAll('`', "'");
+                body += '\n\n```text\n' + summary + '\n```';
+              } finally {
+                fs.closeSync(fd);
+              }
+            }
+            await github.rest.issues.createComment({
+              ...context.repo, issue_number: Number(process.env.PR_NUMBER), body,
+            });
