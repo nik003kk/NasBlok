@@ -23,7 +23,7 @@ jobs:
       # Ta job ne prevzame kode iz PR-ja. Iz artefakta bere le besedilo poročila.
       - name: Find the pull request and failed jobs
         id: find
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
             const repo = context.repo;
@@ -73,7 +73,7 @@ jobs:
 
       - name: Read MegaLinter report artifact
         if: steps.find.outputs.report-name != ''
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: ${{ steps.find.outputs.report-name }}
           run-id: ${{ steps.find.outputs.run-id }}
@@ -83,7 +83,7 @@ jobs:
 
       - name: Post the failure report
         if: steps.find.outputs.pr != ''
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         env:
           PR_NUMBER: ${{ steps.find.outputs.pr }}
           REPORT_BODY: ${{ steps.find.outputs.body }}
