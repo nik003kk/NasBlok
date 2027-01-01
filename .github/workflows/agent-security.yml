@@ -1,0 +1,128 @@
+name: NasBlok agent security
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '**/SKILL.md'
+      - '**/AGENTS.md'
+      - '**/.mcp.json'
+      - '**/mcp.json'
+      - '.codex/config.toml'
+  pull_request_target:
+    branches: [main]
+    paths:
+      - '**/SKILL.md'
+      - '**/AGENTS.md'
+      - '**/.mcp.json'
+      - '**/mcp.json'
+      - '.codex/config.toml'
+
+permissions: {}
+
+jobs:
+  scan:
+    name: Scan changed agent configuration
+    # PR iz istega repozitorija preveri novo različico workflowa. Fork uporablja osnovno vejo.
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name != github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      report: ${{ steps.scan.outputs.report }}
+    steps:
+      # Pri forku ostanejo orodja in skripte z osnovne veje; iz forka preberemo samo izbrane blobe.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch changed agent configuration as data
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const pr = context.payload.pull_request;
+            const supported = name => name === '.codex/config.toml' ||
+              ['SKILL.md', 'AGENTS.md', '.mcp.json', 'mcp.json'].includes(path.posix.basename(name));
+            const changes = await github.paginate(github.rest.pulls.listFiles, {
+              ...context.repo, pull_number: pr.number, per_page: 100,
+            });
+            const inputs = [];
+            for (const change of changes) {
+              if (change.previous_filename && supported(change.previous_filename)) {
+                inputs.push({ path: change.previous_filename, removed: true });
+              }
+              if (!supported(change.filename)) continue;
+              if (change.status === 'removed') {
+                inputs.push({ path: change.filename, removed: true });
+                continue;
+              }
+              const { data: blob } = await github.rest.git.getBlob({
+                ...context.repo, file_sha: change.sha,
+              });
+              if (blob.encoding !== 'base64' || blob.size > 256 * 1024) {
+                inputs.push({ path: change.filename, skipped: true });
+                continue;
+              }
+              inputs.push({ path: change.filename, content: blob.content });
+            }
+            const { data: current } = await github.rest.pulls.get({
+              ...context.repo, pull_number: pr.number,
+            });
+            if (current.head.sha !== pr.head.sha || changes.length !== current.changed_files) {
+              throw new Error('Spremembe PR-ja se med pridobivanjem niso ujemale s sprožilnim commitom.');
+            }
+            fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'agent-scan-input.json'),
+              JSON.stringify(inputs), { mode: 0o600 });
+
+      - name: Install static skill scanner
+        run: |
+          python -m pip install cisco-ai-skill-scanner==2.3.3
+
+      - name: Scan the selected files
+        id: scan
+        run: python .github/scripts/scan-agent-config.py "$RUNNER_TEMP/agent-scan-input.json"
+
+  comment:
+    name: Publish agent scan results on the PR
+    needs: scan
+    if: always() && !cancelled() && needs.scan.result != 'skipped'
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          SCAN_REPORT: ${{ needs.scan.outputs.report }}
+          SCAN_RESULT: ${{ needs.scan.result }}
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const { data: current } = await github.rest.pulls.get({
+              ...context.repo, pull_number: pr.number,
+            });
+            if (current.head.sha !== pr.head.sha || current.state !== 'open') return;
+
+            const report = process.env.SCAN_REPORT
+              ? JSON.parse(process.env.SCAN_REPORT).slice(0, 12000).replaceAll('`', "'")
+              : 'Pregleda ni bilo mogoče dokončati. Podrobnosti so v dnevniku zagona.';
+            const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${context.runId}`;
+            const status = process.env.SCAN_RESULT === 'success' ? 'Končan' : 'Nepopoln';
+            const body = [
+              '### Varnostni pregled konfiguracije agenta',
+              `${status} · commit \`${pr.head.sha.slice(0, 12)}\` · [dnevnik zagona](${runUrl})`,
+              '',
+              '```text',
+              report,
+              '```',
+            ].join('\n');
+            await github.rest.issues.createComment({ ...context.repo, issue_number: pr.number, body });
