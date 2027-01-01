@@ -38,7 +38,6 @@ jobs:
       # Pri forku ostanejo orodja in skripte z osnovne veje; iz forka preberemo samo izbrane blobe.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
