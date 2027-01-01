@@ -42,6 +42,7 @@ test('Najemnik se prijavi, obdrži sejo po osvežitvi in se odjavi', async ({ pa
   await submitLogin(page, 'najemnik', 'napačno-geslo')
   await expect(page.getByText('Napačen e-poštni naslov ali geslo.')).toBeVisible()
   await submitLogin(page, 'najemnik')
+  await page.getByRole('link', { name: 'Okvare', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Okvare', exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByText('Nejc Najemnik', { exact: true })).toBeVisible()
@@ -88,8 +89,9 @@ test('Upravnik ustvari stavbo, doda stanovanje in ga preimenuje', async ({ page 
   await page.getByRole('button', { name: 'Dodaj stanovanje' }).click()
   const unit = page.getByRole('row').filter({ hasText: 'A-01' })
   await unit.getByRole('button', { name: 'Uredi' }).click()
-  await unit.getByLabel('Nova oznaka').fill('A-02')
-  await unit.getByRole('button', { name: 'Shrani' }).click()
+  const newLabel = page.getByLabel('Nova oznaka')
+  await newLabel.fill('A-02')
+  await newLabel.press('Enter')
   await expect(page.getByText('Oznaka stanovanja je spremenjena.')).toBeVisible()
 
   await page.reload()
@@ -136,7 +138,7 @@ test('Upravnik dodeli okvaro, serviser jo zaključi in prijavitelj potrdi odprav
   await login(page, 'upravnik')
   await page.getByRole('link', { name: 'Okvare', exact: true }).click()
   await card.getByRole('button', { name: 'Podrobnosti', exact: true }).click()
-  await card.getByLabel('Serviser', { exact: true }).selectOption({ label: 'Sandi Serviser · Sandi servis' })
+  await card.getByRole('combobox', { name: /^Serviser/ }).selectOption({ label: 'Sandi Serviser · Sandi servis' })
   await card.getByRole('button', { name: 'Dodeli serviserju' }).click()
   await expect(card.getByText('Prijavljeno → Dodeljeno')).toBeVisible()
 
