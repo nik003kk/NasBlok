@@ -303,7 +303,7 @@ jobs:
         uses: oxsecurity/megalinter@f2fe8c1cba37091848df3e524066c8c23ef353ed # v10.2.0
         env:
           COPYPASTE_JSCPD_ARGUMENTS: --baseline-from-ref ${{ github.event.pull_request.base.sha }} --fail-on-new-clones 0
-          REPOSITORY_SEMGREP_ARGUMENTS: --metrics=off --strict --baseline-commit ${{ github.event.pull_request.base.sha }}
+          REPOSITORY_SEMGREP_ARGUMENTS: --metrics=off --strict --verbose --json-output=mega-linter-report/semgrep-results.json --baseline-commit ${{ github.event.pull_request.base.sha }}
 
       - name: Upload analysis results
         if: always()
