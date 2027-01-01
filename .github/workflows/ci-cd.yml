@@ -114,12 +114,12 @@ jobs:
       - name: Build backend Docker image
         run: |
           docker build \
-            -t nasblok-backend:${{ github.sha }} \
+            -t "nasblok-backend:$GITHUB_SHA" \
             ./backend
 
       - name: Save backend Docker image
         run: |
-          docker save nasblok-backend:${{ github.sha }} \
+          docker save "nasblok-backend:$GITHUB_SHA" \
             | gzip > backend-image.tar.gz
 
       - name: Upload backend Docker image
@@ -303,7 +303,7 @@ jobs:
         uses: oxsecurity/megalinter@f2fe8c1cba37091848df3e524066c8c23ef353ed # v10.2.0
         env:
           COPYPASTE_JSCPD_ARGUMENTS: --baseline-from-ref ${{ github.event.pull_request.base.sha }} --fail-on-new-clones 0
-          REPOSITORY_SEMGREP_ARGUMENTS: --metrics=off --strict --verbose --json-output=mega-linter-report/semgrep-results.json --baseline-commit ${{ github.event.pull_request.base.sha }}
+          REPOSITORY_SEMGREP_ARGUMENTS: --metrics=off --strict --baseline-commit ${{ github.event.pull_request.base.sha }}
 
       - name: Upload analysis results
         if: always()
@@ -381,8 +381,8 @@ jobs:
           gunzip -c backend-image.tar.gz | docker load
 
           docker tag \
-            nasblok-backend:${{ github.sha }} \
-            ghcr.io/nik003kk/nasblok-backend:${{ github.sha }}
+            "nasblok-backend:$GITHUB_SHA" \
+            "ghcr.io/nik003kk/nasblok-backend:$GITHUB_SHA"
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -394,7 +394,7 @@ jobs:
       - name: Push existing Docker image to GHCR
         run: |
           docker push \
-            ghcr.io/nik003kk/nasblok-backend:${{ github.sha }}
+            "ghcr.io/nik003kk/nasblok-backend:$GITHUB_SHA"
 
       - name: Install Railway CLI
         run: npm install --global @railway/cli
@@ -410,7 +410,7 @@ jobs:
           }
 
           railway service source connect \
-            --image ghcr.io/nik003kk/nasblok-backend:${{ github.sha }} \
+            --image "ghcr.io/nik003kk/nasblok-backend:$GITHUB_SHA" \
             --service NasBlok_backend \
             --environment production \
             --project "$RAILWAY_PROJECT_ID"
