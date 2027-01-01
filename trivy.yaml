@@ -1,0 +1,17 @@
+severity:
+  - HIGH
+  - CRITICAL
+
+scan:
+  scanners:
+    - vuln
+  skip-dirs:
+    - '**/node_modules'
+    - '**/venv'
+    - '**/.venv'
+    - '**/dist'
+    - '**/build'
+    - '**/test-results'
+
+pkg:
+  include-dev-deps: true

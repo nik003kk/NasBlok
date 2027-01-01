@@ -35,3 +35,8 @@ Thumbs.db
 
 # Dnevniki
 *.log
+
+# Poročila CI
+/e2e/test-results/
+/mega-linter-report/
+/.ci-scan/

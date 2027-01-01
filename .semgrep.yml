@@ -1,0 +1,41 @@
+rules:
+  - id: nasblok-no-except-pass
+    languages: [python]
+    severity: ERROR
+    message: Obravnava izjeme naj zabeleži, odpravi ali ponovno sproži napako.
+    pattern-either:
+      - pattern: |
+          try:
+              ...
+          except $ERROR:
+              pass
+      - pattern: |
+          try:
+              ...
+          except $ERROR as $EXCEPTION:
+              pass
+      - pattern: |
+          try:
+              ...
+          except:
+              pass
+  - id: nasblok-no-not-implemented-error
+    languages: [python]
+    severity: ERROR
+    message: Dokončajte implementacijo pred združitvijo.
+    pattern-either:
+      - pattern: raise NotImplementedError(...)
+      - pattern: raise NotImplementedError
+  - id: nasblok-no-skipped-or-focused-tests
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Odstranite oznako skip ali only, da se izvede celoten nabor testov.
+    paths:
+      include:
+        - '*.test.*'
+        - '*.spec.*'
+    pattern-either:
+      - pattern: test.skip(...)
+      - pattern: test.only(...)
+      - pattern: test.describe.skip(...)
+      - pattern: test.describe.only(...)

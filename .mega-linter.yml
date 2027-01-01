@@ -1,0 +1,48 @@
+ENABLE_LINTERS:
+  - JAVASCRIPT_ES
+  - PYTHON_RUFF
+  - COPYPASTE_JSCPD
+  - REPOSITORY_SEMGREP
+  - REPOSITORY_TRIVY
+
+VALIDATE_ALL_CODEBASE: false
+DISABLE_ERRORS: false
+ADDITIONAL_EXCLUDED_DIRECTORIES:
+  - node_modules
+  - venv
+  - .venv
+  - dist
+  - build
+  - generated
+  - test-results
+  - mega-linter-report
+
+JAVASCRIPT_ES_RULES_PATH: frontend
+JAVASCRIPT_ES_CLI_EXECUTABLE: ./frontend/node_modules/.bin/eslint
+JAVASCRIPT_ES_FILE_EXTENSIONS: [".js", ".jsx"]
+JAVASCRIPT_ES_FILTER_REGEX_INCLUDE: '(^|/)frontend/'
+JAVASCRIPT_ES_ARGUMENTS: --max-warnings 0
+PYTHON_RUFF_ARGUMENTS: >-
+  --extend-select B
+  --config 'lint.flake8-bugbear.extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Form"]'
+
+# CI nastavi primerjalni commit na osnovo PR-ja.
+COPYPASTE_JSCPD_ARGUMENTS: --baseline-from-ref origin/main --fail-on-new-clones 0
+
+REPOSITORY_SEMGREP_RULESETS:
+  - p/javascript
+  - p/react
+  - p/python
+  - p/fastapi
+  - p/owasp-top-ten
+  - .semgrep.yml
+REPOSITORY_SEMGREP_ARGUMENTS: --metrics=off --strict --baseline-commit origin/main
+
+# Odvisnosti pregledamo v celoti, ker se zbirka ranljivosti posodablja neodvisno od PR-ja.
+REPOSITORY_TRIVY_FORWARD_EXCLUDED_DIRECTORIES: false
+REPOSITORY_TRIVY_COMMAND_REMOVE_ARGUMENTS: --scanners vuln,misconfig
+
+REPORT_OUTPUT_FOLDER: mega-linter-report
+MARKDOWN_SUMMARY_REPORTER: true
+GITHUB_COMMENT_REPORTER: false
+GITHUB_STATUS_REPORTER: false

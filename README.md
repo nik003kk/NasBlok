@@ -72,6 +72,33 @@ Cevovod vsebuje štiri faze:
 - **Pull Request v `main` ali `development`:** izvedejo se Lint, Build in Test.
 - **Push v `main`:** po uspešnih preverjanjih se izvede tudi Deploy.
 
-Veja `main` je zaščitena z obveznimi preverjanji Lint, Build in Test. Če katero preverjanje ni uspešno, združitev Pull Requesta ni dovoljena.
+Veja `main` je zaščitena z obveznimi preverjanji Lint, Build in Test. Za PR v `main` je preverjanje **Test** uspešno le, če uspejo testi enot, E2E in MegaLinter.
+
+Playwright preveri pet uporabniških tokov v Chromiumu s FastAPI in ločeno bazo PostgreSQL.
+
+1. Prijava najemnika po neuspelem poskusu, osvežitev seje, preverjanje dostopa in odjava.
+2. Registracija lastnika z vabilom ter preverjanje stavbe in stanovanja po ponovni prijavi.
+3. Ustvarjanje stavbe, dodajanje in preimenovanje stanovanja ter preverjanje po osvežitvi.
+4. Oddaja okvare s fotografijo, ki jo upravnik odpre.
+5. Dodelitev okvare serviserju, zaključek s poročilom in potrditev prijavitelja.
+
+Ob neuspelem E2E-testu Playwright shrani posnetek WebM. CI ga naloži in v komentarju PR objavi povezavo za prenos. Ob neuspešni analizi vključi tudi povzetek MegaLinterja in povezavo do celotnega poročila. Za PR-je iz fork repozitorijev komentar objavi workflow `NasBlok PR reports`, ko je ta že na privzeti veji.
+
+ESLint in Ruff analizirata spremenjene datoteke. Semgrep primerja ugotovitve z osnovo PR-ja ter poleg varnostnih pravil preveri prezrte izjeme, nedokončane implementacije in preskočene ali izločene teste. JSCPD pade že ob prvi novi podvojitvi z najmanj 10 vrsticami in 80 žetoni. Trivy pregleda pakete iz datotek `package-lock.json` in razrešene Python odvisnosti, vključno s tranzitivnimi, ter pade ob ugotovitvah stopnje HIGH ali CRITICAL.
+
+#### Lokalni zagon E2E
+
+Po namestitvi projektnih odvisnosti zaženi ukaze iz korena repozitorija. Playwright sam zažene frontend in backend, zato morata biti njuni vrati 5173 in 8000 prosti. Vsak zagon potrebuje svežo testno bazo, saj registracija porabi enkratno vabilo.
+
+```bash
+docker compose up -d db
+nasblok_e2e_db="nasblok_e2e_$(date +%s)"
+docker compose exec -T db createdb -U nasblok "$nasblok_e2e_db"
+export DATABASE_URL="postgresql+psycopg://nasblok:nasblok@127.0.0.1:5433/$nasblok_e2e_db"
+source backend/venv/bin/activate
+(cd backend && python -m alembic upgrade head && python -m app.seed)
+npm ci --prefix e2e
+(cd e2e && npx playwright install chromium && npm test)
+```
 
 Občutljivi podatki za produkcijsko objavo so shranjeni v GitHub Actions Secrets, javne konfiguracijske vrednosti pa v GitHub Actions Variables.

@@ -1,0 +1,20 @@
+{
+  "format": ["javascript", "jsx", "python"],
+  "minLines": 10,
+  "minTokens": 80,
+  "ignore": [
+    "**/.git/**",
+    "**/.ci-scan/**",
+    "**/node_modules/**",
+    "**/venv/**",
+    "**/.venv/**",
+    "**/__pycache__/**",
+    "**/generated/**",
+    "**/*.generated.*",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/test-results/**",
+    "**/mega-linter-report/**"
+  ]
+}
