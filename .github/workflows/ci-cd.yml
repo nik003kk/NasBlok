@@ -7,6 +7,10 @@ on:
       - main
       - development
 
+  merge_group:
+    types: [checks_requested]
+    branches: [main]
+
   push:
     branches:
       - main
@@ -192,7 +196,7 @@ jobs:
 
   e2e:
     name: E2E
-    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    if: github.event_name == 'merge_group' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -265,7 +269,7 @@ jobs:
 
   megalinter:
     name: MegaLinter
-    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    if: github.event_name == 'merge_group' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -302,8 +306,8 @@ jobs:
       - name: Analyze PR
         uses: oxsecurity/megalinter@f2fe8c1cba37091848df3e524066c8c23ef353ed # v10.2.0
         env:
-          COPYPASTE_JSCPD_ARGUMENTS: --baseline-from-ref ${{ github.event.pull_request.base.sha }} --fail-on-new-clones 0
-          REPOSITORY_SEMGREP_ARGUMENTS: --metrics=off --strict --baseline-commit ${{ github.event.pull_request.base.sha }}
+          COPYPASTE_JSCPD_ARGUMENTS: --baseline-from-ref ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }} --fail-on-new-clones 0
+          REPOSITORY_SEMGREP_ARGUMENTS: --metrics=off --strict --baseline-commit ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
 
       - name: Upload analysis results
         if: always()
@@ -327,10 +331,10 @@ jobs:
           UNIT_RESULT: ${{ needs.test.result }}
           E2E_RESULT: ${{ needs.e2e.result }}
           MEGALINTER_RESULT: ${{ needs.megalinter.result }}
-          MAIN_PR: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+          REQUIRE_PR_CHECKS: ${{ github.event_name == 'merge_group' || (github.event_name == 'pull_request' && github.base_ref == 'main') }}
         run: |
           test "$UNIT_RESULT" = success
-          if [ "$MAIN_PR" = true ]; then
+          if [ "$REQUIRE_PR_CHECKS" = true ]; then
             test "$E2E_RESULT" = success
             test "$MEGALINTER_RESULT" = success
           fi
