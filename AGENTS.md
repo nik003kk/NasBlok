@@ -62,6 +62,15 @@ Pred oddajo spremembe agent sam izvede vse štiri ukaze in sporoči rezultate. �
 - Vrednosti iz datotek `.env`, zasebnih ključev in drugih skrivnosti ne beri, izpisuj ali dodajaj v Git. Za razvoj uporabi javno predlogo in lokalne razvojne nastavitve.
 - Ohrani obstoječe uporabnikove spremembe. Obstoječih sprememb v `frontend/package-lock.json` in nesledene datoteke `backend/coverage.xml` ne prepiši ali vključi v PR.
 
+## Delo z issueji prek Pullfroga
+
+- Implementacijo začni po izrecni omembi `@pullfrog` sodelavca s pravico pisanja. Pred začetkom preberi dejansko polje **Issue Type** in oznaki velikosti. Če tip manjka ali ni natanko ene oznake `size:small` ali `size:large`, zahtevaj razjasnitev. Za vsak issue uporabi svojo vejo in en PR v `main` s povezavo na issue.
+- Pri majhnem `Bug` ali `Task` omeji spremembo na opisano vedenje in navedi opravljena preverjanja. Pri velikem najprej zapiši načrt in preverjanja, ki jih boš izvedel. Pri `Feature` pred implementacijo pripravi `spec.md`, `plan.md` in `tasks.md` v ustrezni mapi `docs/specs/`. Obseg dokumentov prilagodi velikosti.
+- Ločena vloga za pregled naj pregleda diff in preveri kriterije issueja na zadnjem commitu. Vloga za implementacijo naj svojega PR-ja ne odobri. Vloga za pregled naj ne spreminja kode. Izid pregleda zapiši v pregled PR-ja.
+- Dovoljena sta največ dva kroga popravkov po pregledu. Pred vsakim krogom zabeleži njegovo številko v pogovor PR-ja, da jo lahko preveri naslednji zagon. Če po drugem krogu ostanejo odprte ugotovitve ali števila krogov ni mogoče zanesljivo določiti, dodaj `needs-human`, povzemaj odprte ugotovitve in se ustavi. Ob oznaki `needs-human` počakaj na človeka.
+- Za samodejno združitev so upravičeni le `Bug` in `Task` z `size:small`, zelenimi obveznimi preverjanji in ločenim pregledom zadnjega commita brez odprtih ugotovitev. Za `Feature`, `size:large`, `needs-human` ali spremembo občutljivih datotek je obvezna človeška odobritev zadnje revizije. Med občutljive datoteke sodijo `AGENTS.md`, skilli, konfiguracija agenta ali MCP, `.github/`, konfiguracija varnostnih pregledov, okolja in uvajanja ter koda za avtentikacijo in dovoljenja.
+- Združevanje zaupaj pravilom repozitorija. Za samodejno združitev morajo pravila uveljaviti vse zgornje pogoje, PR pa mora iti skozi Merge Queue. Če katera od teh možnosti manjka, pusti PR odprt za človeka. Če človek prevzame delo, ustavi samodejne popravke.
+
 ## Codexova preverjanja in omejitve
 
 - V zaupanja vrednem projektu ponovno odpri sejo, da Codex naloži projektno konfiguracijo. Pred prvim zagonom preglej in potrdi hook v `/hooks`. Hook iz `.codex/hooks.json` po `apply_patch` požene ESLint ali Ruff nad obstoječimi izvornimi datotekami iz popravka. Zato za urejanje izvorne kode uporabljaj `apply_patch`. Ob oddaji izvedi še vsa štiri preverjanja iz razdelka »Lint in testi«.
